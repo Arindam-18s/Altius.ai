@@ -159,7 +159,7 @@ export default function Chat() {
       return;
     }
 
-    // Try real backend first, fallback to smart auto reply
+    // Trying real backend first, if fails fallback to smart auto reply
   try {
   const res = await authFetch(`${API_URL}/api/chatbot/message`, {
     method: 'POST',
@@ -170,7 +170,7 @@ export default function Chat() {
   const data = await res.json().catch(() => ({}));
 
   if (!res.ok) {
-    // 👇 log the REAL reason so you can see it
+    // 👇 logging the REAL reason so you can see it
     console.error('Chatbot API failed:', res.status, data);
     throw new Error(data.error || data.details || `HTTP ${res.status}`);
   }
@@ -257,7 +257,7 @@ async function speakMessage(text) {
     return;
   }
 
-  // ── English / Hindi: unchanged browser TTS
+  // ── English / Hindi: browser TTS
   if (!window.speechSynthesis) return;
   window.speechSynthesis.cancel();
 

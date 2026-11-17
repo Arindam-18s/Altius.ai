@@ -86,8 +86,8 @@ export default function CounselorLogin() {
       const data = await res.json();
       if (!res.ok) throw new Error(data.error || 'Registration failed');
 
-      localStorage.setItem('altius_token',      data.token);
-      localStorage.setItem('altius_role',       'counselor');
+      localStorage.setItem('altius_token',    data.token);
+      localStorage.setItem('altius_role',    'counselor');
       localStorage.setItem('counselor_name',  data.counselor.name);
       localStorage.setItem('counselor_id',    data.counselor.id);
       localStorage.setItem('counselor_avatar',data.counselor.avatar || '🧑‍⚕️');
@@ -257,7 +257,7 @@ export default function CounselorLogin() {
         </div>
 
         <div style={s.footer}>
-          🌿 Altius — VIT Pune &nbsp;·&nbsp; SIH 2025
+          🦚 Altius — Techno India University MCA &nbsp;·&nbsp; ESD Project 26-27
         </div>
       </div>
     </div>
