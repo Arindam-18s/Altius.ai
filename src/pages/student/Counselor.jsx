@@ -1,11 +1,13 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
+import { API_URL } from '../../config';
+import { authFetch } from '../../api';
 
 
 const COUNSELORS = [
   {
     id: 1,
-    name: 'Dr. Priya Sharma',
+    name: 'Dr. Mousumi Mondal',
     avatar: '👩‍⚕️',
     title: 'Clinical Psychologist',
     specialties: ['Anxiety', 'Exam Stress', 'Depression'],
@@ -13,14 +15,14 @@ const COUNSELORS = [
     experience: '8 years',
     rating: 4.9,
     reviews: 124,
-    bio: 'Dr. Priya specializes in helping students manage academic pressure and anxiety. She uses CBT and mindfulness-based approaches in a warm, non-judgmental space.',
+    bio: 'Dr. Mousumi specializes in helping students manage academic pressure and anxiety. She uses CBT and mindfulness-based approaches in a warm, non-judgmental space.',
     available: true,
     color: '#e8f7f1',
     accent: '#4aba8e',
   },
   {
     id: 2,
-    name: 'Mr. Arjun Mehta',
+    name: 'Mr. Sanket Adhikary',
     avatar: '🧑‍⚕️',
     title: 'Counselling Psychologist',
     specialties: ['Stress', 'Family Issues', 'Self-esteem'],
@@ -28,14 +30,14 @@ const COUNSELORS = [
     experience: '5 years',
     rating: 4.8,
     reviews: 89,
-    bio: 'Arjun focuses on helping students navigate family pressures and build self-confidence. He creates a very comfortable environment for students to open up.',
+    bio: 'Snaket focuses on helping students navigate family pressures and build self-confidence. He creates a very comfortable environment for students to open up.',
     available: true,
     color: '#ede9fe',
     accent: '#a78bfa',
   },
   {
     id: 3,
-    name: 'Ms. Kavya Nair',
+    name: 'Ms. Bulti Banerjee',
     avatar: '👩‍💼',
     title: 'Student Wellness Counselor',
     specialties: ['Loneliness', 'Social Anxiety', 'Motivation'],
@@ -43,7 +45,7 @@ const COUNSELORS = [
     experience: '4 years',
     rating: 4.7,
     reviews: 67,
-    bio: 'Kavya is passionate about student wellness and peer relationships. She helps students build social confidence and find motivation in their personal journey.',
+    bio: 'Bulti is passionate about student wellness and peer relationships. She helps students build social confidence and find motivation in their personal journey.',
     available: false,
     color: '#fff0e8',
     accent: '#fb923c',
@@ -208,6 +210,34 @@ Is there something specific on your mind today that you'd like to talk about? Ev
 What you're going through sounds really significant, and I want to make sure I understand it fully. Could you tell me a little more about how this has been affecting your daily life? I'm listening carefully, and I'm not going anywhere.`;
 }
 
+// Display details for counselors that exist in the database but not in the list above
+const DEFAULT_DISPLAY = {
+  specialties: ['General Support'],
+  languages:   ['English'],
+  experience:  'New to Altius',
+  rating:      4.8,
+  reviews:     0,
+  bio:         'A counselor on the Altius platform, here to listen and support you.',
+  color:       '#e8f7f1',
+  accent:      '#4aba8e',
+};
+
+// Real ids and availability come from the database; the richer card text is matched by name
+function mergeCounselors(dbList) {
+  return dbList.map(d => {
+    const known = COUNSELORS.find(c => c.name === d.name) || {};
+    return {
+      ...DEFAULT_DISPLAY,
+      ...known,
+      id:        d.id,
+      name:      d.name,
+      avatar:    d.avatar || known.avatar || '🧑‍⚕️',
+      title:     d.title  || known.title  || 'Counselor',
+      available: d.available !== false,
+    };
+  });
+}
+
 export default function Counselor() {
   const navigate = useNavigate();
   const [selectedCounselor, setSelectedCounselor] = useState(null);
@@ -216,6 +246,10 @@ export default function Counselor() {
   const [sessionType,       setSessionType]       = useState('');
   const [step,              setStep]              = useState('list');
   const [reason,            setReason]            = useState('');
+  const [counselors,        setCounselors]        = useState(COUNSELORS);
+  const [bookedSession,     setBookedSession]     = useState(null);
+  const [booking,           setBooking]           = useState(false);
+  const [bookingError,      setBookingError]      = useState('');
 
   // Chat session state
   const [chatMessages, setChatMessages] = useState([]);
@@ -226,6 +260,18 @@ export default function Counselor() {
   useEffect(() => {
     bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
   }, [chatMessages, chatLoading]);
+
+  // Loading the real counselors (with their database ids) so a booking points at a real row
+  useEffect(() => {
+    authFetch(`${API_URL}/api/sessions/counselors`)
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('HTTP ' + r.status))))
+      .then(data => {
+        if (data.counselors && data.counselors.length > 0) {
+          setCounselors(mergeCounselors(data.counselors));
+        }
+      })
+      .catch(err => console.error('Counselor list error:', err.message));
+  }, []);
 
   function getNextDays() {
     const days = [];
@@ -268,9 +314,36 @@ export default function Counselor() {
     setStep('book');
   }
 
-  function confirmBooking() {
-    if (!selectedDate || !selectedSlot) return;
-    setStep('confirm');
+  async function confirmBooking() {
+    if (!selectedDate || !selectedSlot || booking) return;
+    const altiusId = localStorage.getItem('altius_id');
+    if (!altiusId) {
+      setBookingError('Please log in again to book a session.');
+      return;
+    }
+    setBooking(true);
+    setBookingError('');
+    try {
+      const res = await authFetch(`${API_URL}/api/sessions/book`, {
+        method: 'POST',
+        body: JSON.stringify({
+          altius_id:    altiusId,
+          counselor_id: selectedCounselor.id,
+          date:         selectedDate,
+          time:         selectedSlot,
+          type:         sessionType,
+          urgent:       false,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok || !data.session) throw new Error(data.error || 'Booking failed');
+      setBookedSession(data.session);
+      setStep('confirm');
+    } catch (err) {
+      setBookingError(`Could not book this session: ${err.message}`);
+    } finally {
+      setBooking(false);
+    }
   }
 
   function startCall() {
@@ -418,7 +491,25 @@ export default function Counselor() {
 
   // ── VIDEO CALL SCREEN
   if (step === 'call' && selectedCounselor) {
-    const roomName = `altius-counselor-${selectedCounselor.id}-${Date.now()}`;
+    
+    // The room name comes from the booked session, so the counselor opens the very same room
+    const roomName    = bookedSession?.room_id;
+    const displayName = encodeURIComponent(`Student ${localStorage.getItem('altius_id') || ''}`.trim());
+    if (!roomName) {
+      return (
+        <div style={s.page}>
+          <div style={s.centeredWrap}>
+            <div style={s.confirmCard}>
+              <div style={s.confirmTitle}>No video room found</div>
+              <div style={s.confirmSub}>Please book the session again to get a private room.</div>
+              <div style={s.confirmBtns}>
+                <button style={s.backDashBtn} onClick={() => setStep('list')}>Back to Counselors</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+    }
     return (
       <div style={s.callPage}>
         <div style={s.callHeader}>
@@ -433,7 +524,7 @@ export default function Counselor() {
         </div>
         <iframe
           title="Counselor Video Call"
-          src={`https://meet.jit.si/${roomName}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=Student+ALTIUS-2025-047`}
+          src={`https://meet.jit.si/${roomName}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${displayName}`}
           style={s.jitsiFrame}
           allow="camera; microphone; fullscreen; display-capture"
         />
@@ -583,10 +674,13 @@ export default function Counselor() {
                 background: `linear-gradient(135deg, ${selectedCounselor.accent}, ${selectedCounselor.accent}cc)`,
               }}
               onClick={confirmBooking}
-              disabled={!selectedDate || !selectedSlot}
+              disabled={!selectedDate || !selectedSlot || booking}
             >
-              Confirm Booking →
+              {booking ? 'Booking…' : 'Confirm Booking →'}
             </button>
+            {bookingError && (
+              <div style={{ marginTop: 12, color: '#b91c1c', fontSize: '0.85rem' }}>{bookingError}</div>
+            )}
           </div>
         </div>
       </div>
@@ -748,7 +842,7 @@ export default function Counselor() {
         </div>
 
         <div style={s.counselorGrid}>
-          {COUNSELORS.map(c => (
+           {counselors.map(c => (
             <div key={c.id} style={{ ...s.counselorCard, border: `1.5px solid ${c.color}` }}>
               <div style={{
                 ...s.availBadge,

@@ -11,6 +11,12 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
     return res.status(400).json({ error: 'All fields are required' });
   }
 
+  // Stored lowercase so every screen reads the same value ('video' or 'chat')
+  const sessionType = String(type).toLowerCase();
+  if (!['video', 'chat'].includes(sessionType)) {
+    return res.status(400).json({ error: "type must be 'video' or 'chat'" });
+  }
+
   try {
     const { data, error } = await supabase
       .from('sessions')
@@ -19,7 +25,7 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
         counselor_id,
         date,
         time,
-        type,
+        type:      sessionType,
         urgent:    urgent || false,
         status:    'upcoming',
         booked_at: new Date(),
@@ -32,6 +38,22 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
     res.json({ success: true, session: data });
   } catch (err) {
     console.error('Book session error:', err.message);
+    res.status(500).json({ error: err.message });
+  }
+});
+
+// ── GET /api/sessions/counselors
+// Any logged-in user can list counselors, so students can book with a real counselor id
+router.get('/counselors', requireAuth, async (req, res) => {
+  try {
+    const { data, error } = await supabase
+      .from('counselors')
+      .select('id, name, title, avatar, available')
+      .order('id', { ascending: true });
+
+    if (error) throw error;
+    res.json({ counselors: data });
+  } catch (err) {
     res.status(500).json({ error: err.message });
   }
 });
@@ -57,6 +79,11 @@ router.get('/student/:altius_id', requireAuth, requireOwnStudent, async (req, re
 // ── GET /api/sessions/counselor/:counselor_id
 router.get('/counselor/:counselor_id', requireAuth, requireRole('counselor', 'admin'), async (req, res) => {
   const { counselor_id } = req.params;
+
+  // Each session row carries a private video room_id, so counselors must not read each other's rows
+  if (req.user.role === 'counselor' && String(req.user.id) !== String(counselor_id)) {
+    return res.status(403).json({ error: 'Forbidden' });
+  }
 
   try {
     const { data, error } = await supabase

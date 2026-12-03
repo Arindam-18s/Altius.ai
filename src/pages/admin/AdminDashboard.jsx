@@ -38,9 +38,9 @@ const TOP_ISSUES = [
 ];
 
 const COUNSELORS_LIST = [
-  { name: 'Dr. Priya Sharma', avatar: '👩‍⚕️', sessions: 134, rating: 4.9, available: true  },
-  { name: 'Mr. Arjun Mehta',  avatar: '🧑‍⚕️', sessions: 112, rating: 4.8, available: true  },
-  { name: 'Ms. Kavya Nair',   avatar: '👩‍💼', sessions: 66,  rating: 4.7, available: false },
+  { name: 'Dr. Mousumi Mondal', avatar: '👩‍⚕️', sessions: 134, rating: 4.9, available: true  },
+  { name: 'Mr. Sanket Adhikary',  avatar: '🧑‍⚕️', sessions: 112, rating: 4.8, available: true  },
+  { name: 'Ms. Bulti Mukherjee',   avatar: '👩‍💼', sessions: 66,  rating: 4.7, available: false },
 ];
 
 const INITIAL_ALERTS = [
@@ -142,7 +142,7 @@ export default function AdminDashboard() {
 
     // Book a session in backend
     try {
-      await authFetch('http://localhost:5000/api/sessions/book', {
+      await authFetch(`${API_URL}/api/sessions/book`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

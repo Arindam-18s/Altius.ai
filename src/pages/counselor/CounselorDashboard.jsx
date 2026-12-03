@@ -138,19 +138,22 @@ export default function CounselorDashboard() {
   useEffect(() => {
     const counselorId = localStorage.getItem('counselor_id');
     if (!counselorId) return;
-    authFetch(`http://localhost:5000/api/sessions/counselor/${counselorId}`)
+    authFetch(`${API_URL}/api/sessions/counselor/${counselorId}`)
       .then(r => r.json())
       .then(data => {
         if (data.sessions && data.sessions.length > 0) {
-          const mapped = data.sessions.map(s => ({
-            id:     s.id,
-            altiusId: s.altius_id,
-            avatar: '🌸',
-            date:   s.date,
-            time:   s.time,
-            type:   s.type,
-            urgent: s.urgent || false,
-          }));
+          const mapped = data.sessions
+            .filter(s => s.status !== 'cancelled' && s.status !== 'completed')
+            .map(s => ({
+              id:       s.id,
+              altiusId: s.altius_id,
+              avatar:   '🌸',
+              date:     s.date,
+              time:     s.time,
+              type:     String(s.type).toLowerCase() === 'video' ? 'Video' : 'Chat',
+              urgent:   s.urgent || false,
+              room_id:  s.room_id,
+            }));
           setUpcomingSessions(mapped);
         }
       })
@@ -170,23 +173,14 @@ export default function CounselorDashboard() {
       showToast('⚠️ Please pick a date and time');
       return;
     }
-    const newSession = {
-      id:        Date.now(),
-      altiusId:    scheduleModal.student.altiusId,
-      avatar:    scheduleModal.student.avatar,
-      date:      schedDate,
-      time:      schedTime,
-      type:      schedType,
-      urgent:    scheduleModal.urgent,
-    };
-
-    // Save to backend
+    // Save to backend first, so the session (and its private video room) really exists
+    let saved;
     try {
-      await authFetch('http://localhost:5000/api/sessions/book', {
+      const res = await authFetch(`${API_URL}/api/sessions/book`, {
         method:  'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          altius_id:      scheduleModal.student.altiusId,
+          altius_id:    scheduleModal.student.altiusId,
           counselor_id: loggedInCounselor.id,
           date:         schedDate,
           time:         schedTime,
@@ -194,9 +188,25 @@ export default function CounselorDashboard() {
           urgent:       scheduleModal.urgent,
         }),
       });
+      const data = await res.json();
+      if (!res.ok || !data.session) throw new Error(data.error || 'Could not save session');
+      saved = data.session;
     } catch (err) {
       console.error('Session save error:', err.message);
+      showToast(`⚠️ Session not saved: ${err.message}`);
+      return;
     }
+
+    const newSession = {
+      id:        saved.id,
+      altiusId:  scheduleModal.student.altiusId,
+      avatar:    scheduleModal.student.avatar,
+      date:      schedDate,
+      time:      schedTime,
+      type:      schedType,
+      urgent:    scheduleModal.urgent,
+      room_id:   saved.room_id,
+    };
 
     setUpcomingSessions(prev => [...prev, newSession]);
     setSchedDone(true);
@@ -210,8 +220,19 @@ export default function CounselorDashboard() {
   // ── join session: Video → Jitsi, Chat → open student chat tab
   function joinSession(session) {
     if (session.type === 'Video') {
-      const room = `altius-counselor-${session.altiusId.replace(/-/g, '')}${session.id}`;
-      window.open(`https://meet.jit.si/${room}`, '_blank');
+
+      // Same room the student joins: it is stored on the session row
+      if (!session.room_id) {
+        showToast('⚠️ This session has no video room yet');
+        return;
+      }
+      const name = encodeURIComponent(loggedInCounselor.name);
+      window.open(
+        `https://meet.jit.si/${session.room_id}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${name}`,
+        '_blank',
+        'noopener,noreferrer'
+      );
+      
       showToast(`🎥 Opening video call for ${session.altiusId}...`);
     } else {
       const student = students.find(s => s.altiusId === session.altiusId);
