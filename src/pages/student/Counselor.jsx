@@ -88,7 +88,7 @@ Can you tell me what's been happening that brought you to this point? I'm not go
       msg.includes('not well') || msg.includes('not good') || msg.includes('feel awful')) {
     return `I'm sorry to hear you're not feeling good right now. 💙 Thank you for reaching out — that takes courage.
 
-Can you tell me a little more about what's going on? Is it more of a physical feeling, an emotional one, or both? I'm here to listen. 🌿`;
+Can you tell me a little more about what's going on? Is it more of a physical feeling, an emotional one, or both? I'm here to listen. 🦚`;
   }
 
   // ── 3. GREETINGS
@@ -98,7 +98,7 @@ Can you tell me a little more about what's going on? Is it more of a physical fe
 
   // ── 4. HOW ARE YOU
   if (msg.includes('how are you') || msg.includes('how r u') || msg.includes('how are u')) {
-    return `I'm here and fully present for you! More importantly — how are *you* feeling today? Please share whatever is on your mind. 🌿`;
+    return `I'm here and fully present for you! More importantly — how are *you* feeling today? Please share whatever is on your mind. 🦚`;
   }
 
   // ── 5. ANXIETY / PANIC / FEAR
@@ -199,7 +199,7 @@ Please remember — you can reach out to me anytime you need support. You're tak
 
   // ── 16. SHORT / UNCLEAR (ok, yes, no, hmm)
   if (msg.match(/^(ok|okay|fine|good|alright|hmm+|hm+|k|yes|no|yeah|nope|sure|maybe|idk|i don't know)[\s.!?]*$/)) {
-    return `Take your time — there's no rush here at all. 🌿
+    return `Take your time — there's no rush here at all. 🦚
 
 Is there something specific on your mind today that you'd like to talk about? Even if it feels small or hard to put into words, I'm here to listen.`;
   }
@@ -250,6 +250,7 @@ export default function Counselor() {
   const [bookedSession,     setBookedSession]     = useState(null);
   const [booking,           setBooking]           = useState(false);
   const [bookingError,      setBookingError]      = useState('');
+  const [callUrl,           setCallUrl]           = useState('');
 
   // Chat session state
   const [chatMessages, setChatMessages] = useState([]);
@@ -346,8 +347,22 @@ export default function Counselor() {
     }
   }
 
-  function startCall() {
-    setStep('call');
+  async function startCall() {
+    // Open the tab straight away (so the popup blocker allows it), then point it at the room
+    const callWindow = window.open('about:blank', '_blank');
+    if (!callWindow) {
+      alert('Please allow pop-ups for this site, then click Join again.');
+      return;
+    }
+    try {
+      const res  = await authFetch(`${API_URL}/api/sessions/demo-room`);
+      const data = await res.json();
+      if (!res.ok || !data.url) throw new Error(data.error || 'Could not open the video room');
+      callWindow.location.href = data.url;
+    } catch (err) {
+      callWindow.close();
+      alert(`Could not start the video call: ${err.message}`);
+    }
   }
 
   function sendChatMessage() {
@@ -493,8 +508,12 @@ export default function Counselor() {
   if (step === 'call' && selectedCounselor) {
     
     // The room name comes from the booked session, so the counselor opens the very same room
-    const roomName    = bookedSession?.room_id;
-    const displayName = encodeURIComponent(`Student ${localStorage.getItem('altius_id') || ''}`.trim());
+    // const roomName    = bookedSession?.room_id;
+    // const displayName = encodeURIComponent(`Student ${localStorage.getItem('altius_id') || ''}`.trim());
+
+    // Demo: the Daily room link (with a personal token) fetched by startCall()
+    const roomName = callUrl;
+
     if (!roomName) {
       return (
         <div style={s.page}>
@@ -524,9 +543,10 @@ export default function Counselor() {
         </div>
         <iframe
           title="Counselor Video Call"
-          src={`https://meet.jit.si/${roomName}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${displayName}`}
+          // src={`https://meet.jit.si/${roomName}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${displayName}`}
+          src={roomName}
           style={s.jitsiFrame}
-          allow="camera; microphone; fullscreen; display-capture"
+          allow="camera; microphone; fullscreen; display-capture; autoplay"
         />
         <div style={s.callNote2}>
           🔒 This session is private and confidential. Only you and your counselor can join this room.
@@ -785,7 +805,7 @@ export default function Counselor() {
       <div style={s.blob1} /><div style={s.blob2} /><div style={s.dots} />
 
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
         <div style={s.altiusBox}>
           <div style={s.altiusBoxLabel}>Booking as</div>
           <div style={s.altiusBoxId}>ALTIUS-2025-047</div>

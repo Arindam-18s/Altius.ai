@@ -222,16 +222,31 @@ export default function CounselorDashboard() {
     if (session.type === 'Video') {
 
       // Same room the student joins: it is stored on the session row
-      if (!session.room_id) {
-        showToast('⚠️ This session has no video room yet');
-        return;
-      }
-      const name = encodeURIComponent(loggedInCounselor.name);
-      window.open(
-        `https://meet.jit.si/${session.room_id}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${name}`,
-        '_blank',
-        'noopener,noreferrer'
-      );
+      // if (!session.room_id) {
+      //   showToast('⚠️ This session has no video room yet');
+      //   return;
+      // }
+      // const name = encodeURIComponent(loggedInCounselor.name);
+      // window.open(
+      //   `https://meet.jit.si/${session.room_id}#config.startWithVideoMuted=false&config.startWithAudioMuted=false&userInfo.displayName=${name}`,
+      //   '_blank',
+      //   'noopener,noreferrer'
+      // );
+
+
+      // Demo: open the shared video room in a new tab (the same room the students join).
+      // Open the tab first so the popup blocker allows it, then point it at the room.
+      const callWindow = window.open('about:blank', '_blank');
+      authFetch(`${API_URL}/api/sessions/demo-room`)
+        .then(r => r.json())
+        .then(data => {
+          if (!data.url) throw new Error(data.error || 'No room link returned');
+          callWindow.location.href = data.url;
+        })
+        .catch(err => {
+          if (callWindow) callWindow.close();
+          showToast(`⚠️ Could not open the video room: ${err.message}`);
+      });
       
       showToast(`🎥 Opening video call for ${session.altiusId}...`);
     } else {
@@ -335,7 +350,7 @@ export default function CounselorDashboard() {
 
       {/* ── SIDEBAR */}
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
 
         <div style={s.counselorBox}>
           <div style={s.counselorAvatar}>{loggedInCounselor.avatar}</div>

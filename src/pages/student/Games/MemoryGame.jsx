@@ -1,7 +1,7 @@
 import React, { useState, useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 
-const EMOJIS = ['🌿','🌸','🦋','🌈','⭐','🍀','🌻','🎯'];
+const EMOJIS = ['🦚','🌸','🦋','🌈','⭐','🍀','🌻','🎯'];
 
 function createDeck() {
   const pairs = [...EMOJIS, ...EMOJIS];

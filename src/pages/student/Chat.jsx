@@ -110,13 +110,26 @@ export default function Chat() {
   const [crisisModal, setCrisisModal] = useState(false);
   const [speaking, setSpeaking]       = useState(false);
 
-  const bottomRef      = useRef(null);
+  // const bottomRef      = useRef(null);
+  const messagesAreaRef = useRef(null);
   const inputRef       = useRef(null);
   const recognitionRef = useRef(null);
 
   // Auto scroll to bottom
+  // useEffect(() => {
+  //   bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+  // }, [messages, loading]);
+
+  // Auto scroll only inside the messages area
   useEffect(() => {
-    bottomRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = messagesAreaRef.current;
+
+    if (container) {
+      container.scrollTo({
+        top: container.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
   }, [messages, loading]);
 
   // ── Send message
@@ -327,13 +340,30 @@ async function speakMessage(text) {
           <div style={s.infoItem}>🚨 <span>Crisis detection enabled</span></div>
         </div>
 
-        <div style={s.sidebarBottom}>
+        {/* <div style={s.sidebarBottom}>
           <button style={s.counselorSideBtn} onClick={() => navigate('/student/counselor')}>
             🧑‍⚕️ Talk to Counselor
           </button>
           <button style={s.backBtn} onClick={() => navigate('/student/dashboard')}>
             ← Dashboard
           </button>
+        </div> */}
+
+        <div style={s.sidebarBottom}>
+          {/* Go to Dashboard */}
+            <button
+              style={s.backBtn}
+              onClick={() => navigate('/student/dashboard')}
+            >
+              ← Go to Dashboard
+            </button>
+            {/* Talk to Counselor */}
+            <button
+              style={s.counselorSideBtn}
+              onClick={() => navigate('/student/counselor')}
+            >
+              🧑‍⚕️ Talk to Counselor
+            </button>
         </div>
       </aside>
 
@@ -369,7 +399,8 @@ async function speakMessage(text) {
         </div>
 
         {/* Messages */}
-        <div style={s.messagesArea}>
+        {/* <div style={s.messagesArea}> */}
+        <div ref={messagesAreaRef} style={s.messagesArea}>
 
           {/* Quick suggestions */}
           {messages.length === 1 && (
@@ -394,7 +425,7 @@ async function speakMessage(text) {
           {messages.map((msg, i) => (
             <div key={i} style={{ ...s.msgRow, justifyContent: msg.role === 'user' ? 'flex-end' : 'flex-start' }}>
 
-              {msg.role === 'assistant' && <div style={s.msgAvatar}>🌿</div>}
+              {msg.role === 'assistant' && <div style={s.msgAvatar}>🦚</div>}
 
               <div style={{ maxWidth: '68%' }}>
                 <div style={{
@@ -443,7 +474,7 @@ async function speakMessage(text) {
             </div>
           )}
 
-          <div ref={bottomRef} />
+          {/* <div ref={bottomRef} /> */}
         </div>
 
         {/* Input Area */}
@@ -554,13 +585,12 @@ const s = {
     backgroundSize: '36px 36px',
   },
   sidebar: {
-    width: 240, flexShrink: 0, zIndex: 10,
-    background: 'rgba(255,255,255,0.9)',
-    backdropFilter: 'blur(20px)',
-    borderRight: '1px solid rgba(74,186,142,0.15)',
+    width: 240, flexShrink: 0,
+    zIndex: 10, background: 'rgba(255,255,255,0.9)',
+    backdropFilter: 'blur(20px)', borderRight: '1px solid rgba(74,186,142,0.15)',
     display: 'flex', flexDirection: 'column',
-    padding: '24px 16px',
-    height: '100vh', overflowY: 'auto',
+    padding: '24px 16px', height: '100vh',
+    boxSizing: 'border-box', overflowY: 'auto',
   },
   sidebarLogo: {
     fontFamily: 'Georgia, serif', fontSize: '1.4rem',

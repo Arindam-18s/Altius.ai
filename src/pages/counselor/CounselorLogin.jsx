@@ -108,7 +108,7 @@ export default function CounselorLogin() {
 
         {/* Logo */}
         <div style={s.logo}>
-          <span style={{ fontSize: '2rem' }}>🌿</span>
+          <span style={{ fontSize: '2rem' }}>🦚</span>
           <span style={s.logoText}>Altius</span>
         </div>
         <div style={s.subtitle}>Counselor Portal</div>

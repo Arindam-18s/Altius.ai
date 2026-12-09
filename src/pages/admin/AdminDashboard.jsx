@@ -208,7 +208,7 @@ export default function AdminDashboard() {
   @media print{body{padding:20px}}
 </style></head><body>
 <div class="header">
-  <div><div class="logo">🌿 Altius</div><div class="subtitle">Campus Mental Health Analytics Report</div></div>
+  <div><div class="logo">🦚 Altius</div><div class="subtitle">Campus Mental Health Analytics Report</div></div>
   <div class="date">Generated: ${date}<br>Confidential · Anonymized Data Only</div>
 </div>
 <div class="privacy">🔒 This report contains anonymized, aggregated data only. No individual student identities or personal details are included.</div>
@@ -249,7 +249,7 @@ export default function AdminDashboard() {
   ${liveCounselors.map(c=>`<div class="c-row"><div style="font-size:1.5rem">${c.avatar}</div><div style="flex:1"><div style="font-weight:700;font-size:0.9rem">${c.name}</div><div style="font-size:0.75rem;color:#6b8f7e;margin-top:2px">${c.sessions} sessions · ⭐ ${c.rating} · ${c.available?'Available':'Unavailable'}</div></div></div>`).join('')}
 </div>
 
-<div class="footer">🌿 Altius — Anonymous Student Mental Wellness Platform &nbsp;|&nbsp; ${date}<br>This report is confidential and for authorized administrative use only.</div>
+<div class="footer">🦚 Altius — Anonymous Student Mental Wellness Platform &nbsp;|&nbsp; ${date}<br>This report is confidential and for authorized administrative use only.</div>
 </body></html>`;
 
       const blob = new Blob([html], { type: 'text/html' });
@@ -319,7 +319,7 @@ export default function AdminDashboard() {
 
       {/* SIDEBAR */}
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
         <div style={s.adminBox}>
           <div style={{ fontSize: '2rem', marginBottom: 6 }}>📊</div>
           <div style={{ fontSize: '0.88rem', fontWeight: 700, color: '#1e3a2f' }}>Admin Panel</div>
@@ -374,7 +374,7 @@ export default function AdminDashboard() {
             <p style={s.pageSub}>Real-time mental health analytics for your institution</p>
             <div style={s.statsGrid}>
               {[
-                { icon:'🎓', label:'Total Students',    value:liveStats.totalStudents.toLocaleString(), color:'#4aba8e', bg:'#e8f7f1' },
+                { icon:'🎓', label:'Total Candidates',    value:liveStats.totalStudents.toLocaleString(), color:'#4aba8e', bg:'#e8f7f1' },
                 { icon:'✅', label:'Active This Week',  value:liveStats.activeThisWeek,                 color:'#38bdf8', bg:'#e0f5ff' },
                 { icon:'📋', label:'Assessments Done',  value:liveStats.assessmentsDone,                color:'#a78bfa', bg:'#ede9fe' },
                 { icon:'🚨', label:'Flagged Students',  value:liveStats.flaggedStudents,                color:'#f43f5e', bg:'#fff0f4' },

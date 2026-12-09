@@ -167,7 +167,7 @@ export default function MoodTracker() {
 
       {/* ── SIDEBAR */}
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
         <div style={s.altiusBox}>
           <div style={s.altiusLabel}>YOUR ANONYMOUS ID</div>
           <div style={s.altiusId}>{altiusId}</div>

@@ -38,7 +38,7 @@ export default function Dashboard() {
     { icon: '🎮', label: 'Breathing Game',   color: '#e8f7f1', accent: '#4aba8e', tag: 'Game',  path: '/student/games/breathing' },
     { icon: '🧠', label: 'Memory Match',     color: '#ede9fe', accent: '#a78bfa', tag: 'Game',  path: '/student/games/memory'    },
     { icon: '🎵', label: 'Calm Music',       color: '#fff0e8', accent: '#fb923c', tag: 'Audio', path: '/student/resources'       },
-    { icon: '🌿', label: 'Meditation',       color: '#e0f5ff', accent: '#38bdf8', tag: 'Audio', path: '/student/resources'       },
+    { icon: '🦚', label: 'Meditation',       color: '#e0f5ff', accent: '#38bdf8', tag: 'Audio', path: '/student/resources'       },
     { icon: '▶️', label: 'Motivation Video', color: '#fef9c3', accent: '#eab308', tag: 'Video', path: '/student/resources'       },
     { icon: '🫧', label: 'Bubble Pop',       color: '#fce7f3', accent: '#ec4899', tag: 'Game',  path: '/student/games/bubble'    },
   ];
@@ -253,7 +253,7 @@ export default function Dashboard() {
         <div style={s.section}>
           <div style={s.sectionHeader}>
             <div style={s.sectionTitle}>📚 Your Resource Library</div>
-            {/* ✅ FIXED: See All now navigates to resources page */}
+            {/* See All navigates to resources page */}
             <button
               style={s.seeAllBtn}
               onClick={() => navigate('/student/resources')}
@@ -266,7 +266,7 @@ export default function Dashboard() {
               <div
                 key={r.label}
                 style={{...s.resourceCard, background: r.color}}
-                // ✅ FIXED: Each card now navigates to its correct page
+                // Each card navigates to its correct page
                 onClick={() => navigate(r.path)}
                 onMouseEnter={e => {
                   e.currentTarget.style.transform = 'translateY(-6px)';

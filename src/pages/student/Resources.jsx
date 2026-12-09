@@ -162,7 +162,7 @@ export default function Resources() {
 
       {/* Sidebar */}
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
 
         <div style={s.altiusBox}>
           <div style={s.altiusBoxLabel}>Browsing as</div>

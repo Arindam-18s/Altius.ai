@@ -99,7 +99,7 @@ export default function BreathingGame() {
             }}>
               {/* Counter */}
               <div style={{...s.counter, color: started ? phase.color : '#4aba8e'}}>
-                {started ? counter : '🌿'}
+                {started ? counter : '🦚'}
               </div>
               {/* Phase label */}
               <div style={{...s.phaseLabel, color: started ? phase.color : '#6b8f7e'}}>

@@ -69,7 +69,7 @@ const INITIAL_POSTS = [
     likes: 87,
     liked: false,
     comments: [
-      { id: 1, altiusId: 'ALTIUS-2025-044', avatar: '🌿', text: 'Thank you for sharing this. I was scared to go but this gives me courage 🙏', time: '1 day ago' },
+      { id: 1, altiusId: 'ALTIUS-2025-044', avatar: '🦚', text: 'Thank you for sharing this. I was scared to go but this gives me courage 🙏', time: '1 day ago' },
     ],
     showComments: false,
   },
@@ -102,7 +102,7 @@ export default function Community() {
   const [commentText, setCommentText] = useState({});
 
   const myAltiusId = 'ALTIUS-2025-047';
-  const myAvatar = '🌿';
+  const myAvatar = '🦚';
 
   // Filter posts
   const filtered = filter === 'all'
@@ -173,7 +173,7 @@ export default function Community() {
 
       {/* ── SIDEBAR */}
       <aside style={s.sidebar}>
-        <div style={s.sidebarLogo}>🌿 Altius</div>
+        <div style={s.sidebarLogo}>🦚 Altius</div>
 
         <div style={s.altiusBox}>
           <div style={s.altiusBoxLabel}>Posting as</div>
