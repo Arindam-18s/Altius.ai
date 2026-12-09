@@ -11,7 +11,7 @@ app.use(cors({
   origin: function(origin, callback) {
     const allowed = [
       'http://localhost:4001',
-      'https://altius-ai-khaki.vercel.app'
+      // 'https://altius-ai-khaki.vercel.app'
     ];
     if (!origin || allowed.includes(origin) || origin.endsWith('.vercel.app')) {
       callback(null, true);

@@ -42,6 +42,45 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
   }
 });
 
+  // ── Jitsi video (public meet.jit.si, opened in its own tab) ─────────────────
+  const nodeCrypto = require('crypto');
+
+  // One shared demo room. The name is derived from your JWT secret, so it is stable,
+  // hard to guess, and never written into your code or your GitHub repo.
+  function demoRoomName() {
+    const hash = nodeCrypto
+      .createHash('sha256')
+      .update(`${process.env.JWT_SECRET || 'altius'}-demo-room`)
+      .digest('hex')
+      .slice(0, 20);
+    return `altius-${hash}`;
+  }
+
+  // ── GET /api/sessions/demo-room
+  // Any logged-in user gets a join link for the same room, with their own display name.
+  router.get('/demo-room', requireAuth, async (req, res) => {
+    try {
+      let name = req.user.altius_id || 'Guest';
+
+      if (req.user.role === 'counselor') {
+        const { data } = await supabase
+          .from('counselors')
+          .select('name')
+          .eq('id', req.user.id)
+          .single();
+        name = (data && data.name) || 'Counselor';
+      } else if (req.user.role === 'admin') {
+        name = 'Admin';
+      }
+
+      const display = encodeURIComponent(JSON.stringify(name));
+      res.json({ url: `https://meet.jit.si/${demoRoomName()}#userInfo.displayName=${display}` });
+    } catch (err) {
+      console.error('Video room error:', err.message);
+      res.status(500).json({ error: err.message });
+    }
+  });
+
 // ── GET /api/sessions/counselors
 // Any logged-in user can list counselors, so students can book with a real counselor id
 router.get('/counselors', requireAuth, async (req, res) => {

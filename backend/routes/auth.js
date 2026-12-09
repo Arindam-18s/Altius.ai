@@ -186,9 +186,9 @@ router.post('/seed-counselors', requireAuth, requireRole('admin'), async (req, r
     const hash = await bcrypt.hash('counselor123', 10);
 
     const counselors = [
-      { name: 'Dr. Priya Sharma', email: 'priya@altius.edu', password_hash: hash, title: 'Clinical Psychologist',    avatar: '👩‍⚕️', available: true  },
-      { name: 'Mr. Arjun Mehta',  email: 'arjun@altius.edu', password_hash: hash, title: 'Counseling Psychologist',  avatar: '🧑‍⚕️', available: true  },
-      { name: 'Ms. Kavya Nair',   email: 'kavya@altius.edu', password_hash: hash, title: 'Student Wellness Advisor', avatar: '👩‍💼', available: false },
+      { name: 'Dr. Mousumi Mondal', email: 'mousumi@altius.edu', password_hash: hash, title: 'Clinical Psychologist',    avatar: '👩‍⚕️', available: true  },
+      { name: 'Mr. Sanket Adhikary',  email: 'sanket@altius.edu', password_hash: hash, title: 'Counseling Psychologist',  avatar: '🧑‍⚕️', available: true  },
+      { name: 'Ms. Bulti Banerjee',   email: 'bulti@altius.edu', password_hash: hash, title: 'Student Wellness Advisor', avatar: '👩‍💼', available: false },
     ];
 
     // Delete existing and re-insert
