@@ -114,6 +114,7 @@ export default function Chat() {
   const messagesAreaRef = useRef(null);
   const inputRef       = useRef(null);
   const recognitionRef = useRef(null);
+  const recorderRef = useRef(null);
 
   // Auto scroll to bottom
   // useEffect(() => {
@@ -207,38 +208,74 @@ export default function Chat() {
 }
   }
 
-  // ── Voice Input
-  function toggleVoice() {
-    if (!('webkitSpeechRecognition' in window) && !('SpeechRecognition' in window)) {
-      alert('Voice input is not supported in this browser. Please use Chrome.');
-      return;
-    }
-
+// ── Voice Input (Groq Whisper)
+async function toggleVoice() {
     if (isListening) {
-      recognitionRef.current?.stop();
-      setIsListening(false);
+      recorderRef.current?.stop();   // onstop below does the rest
       return;
     }
 
-    const SR = window.SpeechRecognition || window.webkitSpeechRecognition;
-    const recognition = new SR();
-    recognitionRef.current = recognition;
+    if (!navigator.mediaDevices?.getUserMedia || !window.MediaRecorder) {
+      alert('Voice input is not supported in this browser.');
+      return;
+    }
 
-    recognition.lang        = language === 'hi' ? 'hi-IN' : language === 'ben' ? 'ben-IN' : 'en-US';
-    recognition.continuous  = false;
-    recognition.interimResults = false;
+    let stream;
+    try {
+      stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+    } catch {
+      alert('Microphone permission is needed for voice input.');
+      return;
+    }
 
-    recognition.onstart  = () => setIsListening(true);
-    recognition.onend    = () => setIsListening(false);
-    recognition.onerror  = () => setIsListening(false);
-    recognition.onresult = (e) => {
-      const transcript = e.results[0][0].transcript;
-      setInput(transcript);
-      setTimeout(() => sendMessage(transcript), 300);
+    const mimeType = ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4']
+      .find(t => MediaRecorder.isTypeSupported(t)) || '';
+    const recorder = new MediaRecorder(stream, mimeType ? { mimeType } : undefined);
+    const chunks = [];
+    recorderRef.current = recorder;
+
+    recorder.ondataavailable = (e) => {
+      if (e.data.size > 0) chunks.push(e.data);
     };
 
-    recognition.start();
-  }
+    recorder.onstop = async () => {
+      stream.getTracks().forEach(t => t.stop());
+      setIsListening(false);
+
+      const blob = new Blob(chunks, { type: recorder.mimeType || 'audio/webm' });
+      if (blob.size < 1000) return;   // too short or silent
+
+      try {
+        const res = await fetch(`${API_URL}/api/stt?language=${language}`, {
+          method: 'POST',
+          headers: {
+            'Content-Type': blob.type,
+            Authorization: `Bearer ${localStorage.getItem('altius_token')}`,
+          },
+          body: blob,
+        });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Transcription failed');
+
+        const text = (data.text || '').trim();
+        if (!text) return;
+
+        setInput(text);
+        setTimeout(() => sendMessage(text), 300);
+      } catch (err) {
+        console.error('Voice input error:', err);
+        alert("Sorry, I couldn't catch that. Please try again.");
+      }
+    };
+
+    recorder.start();
+    setIsListening(true);
+
+    // Stop automatically after 20 seconds
+    setTimeout(() => {
+      if (recorder.state === 'recording') recorder.stop();
+    }, 20000);
+}
 
   // ── Voice Output
 const [audioPlayer, setAudioPlayer] = useState(null);

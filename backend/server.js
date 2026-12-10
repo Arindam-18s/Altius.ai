@@ -33,6 +33,7 @@ app.use('/api/sessions',   require('./routes/sessions'));
 app.use('/api/mood',       require('./routes/mood'));
 app.use('/api/admin',      requireAuth, requireRole('admin'), require('./routes/admin'));
 app.use('/api/tts',        require('./routes/bengali_tts'));
+app.use('/api/stt',        require('./routes/stt'));
 
 // ── Health check
 app.get('/', (req, res) => {
