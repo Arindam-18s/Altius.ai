@@ -57,10 +57,21 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
   }
 
   // ── GET /api/sessions/demo-room
-  // Any logged-in user gets a join link for the same room, with their own display name.
+  // Returns a JaaS (8x8.vc) join link with a token signed for this user.
+  // Users are not asked to log in.
   router.get('/demo-room', requireAuth, async (req, res) => {
     try {
+      const appId = process.env.JAAS_APP_ID;
+      const keyId = process.env.JAAS_KEY_ID;
+      const privateKey = (process.env.JAAS_PRIVATE_KEY || '').replace(/\\n/g, '\n');
+
+      if (!appId || !keyId || !privateKey) {
+        return res.status(500).json({ error: 'Video service is not configured' });
+      }
+
+      const jwt = require('jsonwebtoken');
       let name = req.user.altius_id || 'Guest';
+      let isModerator = false;
 
       if (req.user.role === 'counselor') {
         const { data } = await supabase
@@ -69,12 +80,42 @@ router.post('/book', requireAuth, requireOwnStudent, async (req, res) => {
           .eq('id', req.user.id)
           .single();
         name = (data && data.name) || 'Counselor';
+        isModerator = true;
       } else if (req.user.role === 'admin') {
         name = 'Admin';
+        isModerator = true;
       }
 
-      const display = encodeURIComponent(JSON.stringify(name));
-      res.json({ url: `https://meet.jit.si/${demoRoomName()}#userInfo.displayName=${display}` });
+      const room = demoRoomName();
+      const now = Math.floor(Date.now() / 1000);
+
+      const token = jwt.sign(
+        {
+          aud: 'jitsi',
+          iss: 'chat',
+          sub: appId,
+          room,
+          nbf: now - 10,
+          exp: now + 2 * 60 * 60,   // valid for 2 hours
+          context: {
+            user: {
+              id: req.user.altius_id || req.user.id || 'guest',
+              name,
+              moderator: isModerator ? 'true' : 'false',
+            },
+            features: {
+              recording: 'false',
+              livestreaming: 'false',
+              transcription: 'false',
+              'outbound-call': 'false',
+            },
+          },
+        },
+        privateKey,
+        { algorithm: 'RS256', keyid: keyId, header: { typ: 'JWT' } }
+      );
+
+      res.json({ url: `https://8x8.vc/${appId}/${room}?jwt=${token}` });
     } catch (err) {
       console.error('Video room error:', err.message);
       res.status(500).json({ error: err.message });
