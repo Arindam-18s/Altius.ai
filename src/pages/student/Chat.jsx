@@ -115,6 +115,8 @@ export default function Chat() {
   const inputRef       = useRef(null);
   const recognitionRef = useRef(null);
   const recorderRef = useRef(null);
+  const audioRef = useRef(null);
+  const speakingTextRef = useRef(null);   
 
   // Auto scroll to bottom
   // useEffect(() => {
@@ -277,55 +279,74 @@ async function toggleVoice() {
     }, 20000);
 }
 
-  // ── Voice Output
-const [audioPlayer, setAudioPlayer] = useState(null);
-
-async function speakMessage(text) {
-  // ── Bengali: use backend TTS (browser Bengali is broken)
-  if (language === 'ben') {
-    try {
-      setSpeaking(true);
-      const res = await fetch(`${API_URL}/api/tts/speak`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ text, language }),
-      });
-
-      if (!res.ok) throw new Error('TTS request failed');
-
-      const data = await res.json();
-      const audio = new Audio(data.audioUrl);
-
-      audio.onended = () => setSpeaking(false);
-      audio.onerror = () => setSpeaking(false);
-
-      await audio.play();
-    } catch (err) {
-      console.error('Bengali TTS error:', err);
-      setSpeaking(false);
+// ── Voice Output
+function stopSpeaking() {
+    window.speechSynthesis?.cancel();
+    if (audioRef.current) {
+      audioRef.current.pause();
+      audioRef.current.src = '';
+      audioRef.current = null;
     }
-    return;
+    speakingTextRef.current = null;
+    setSpeaking(false);
   }
 
-  // ── English / Hindi: browser TTS
-  if (!window.speechSynthesis) return;
-  window.speechSynthesis.cancel();
+  async function speakMessage(text) {
+    // Clicking the message that is already playing turns it off
+    if (speakingTextRef.current === text) {
+      stopSpeaking();
+      return;
+    }
 
-  const utt  = new SpeechSynthesisUtterance(text);
-  utt.lang   = language === 'hi' ? 'hi-IN' : 'en-US';
-  utt.rate   = 0.92;
-  utt.pitch  = 1.05;
+    // Stop anything else that is playing first
+    stopSpeaking();
+    speakingTextRef.current = text;
+    setSpeaking(true);
 
-  utt.onstart = () => setSpeaking(true);
-  utt.onend   = () => setSpeaking(false);
-  utt.onerror = () => setSpeaking(false);
+    // ── Bengali: backend TTS
+    if (language === 'ben') {
+      try {
+        const res = await fetch(`${API_URL}/api/tts/speak`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ text, language }),
+        });
+        if (!res.ok) throw new Error('TTS request failed');
 
-  window.speechSynthesis.speak(utt);
-}
+        const data = await res.json();
 
-  function stopSpeaking() {
-    window.speechSynthesis?.cancel();
-    setSpeaking(false);
+        // User pressed Stop or started another message while we were waiting
+        if (speakingTextRef.current !== text) return;
+
+        const audio = new Audio(data.audioUrl);
+        audioRef.current = audio;
+
+        audio.onended = () => { if (audioRef.current === audio) stopSpeaking(); };
+        audio.onerror = () => { if (audioRef.current === audio) stopSpeaking(); };
+
+        await audio.play();
+      } catch (err) {
+        console.error('Bengali TTS error:', err);
+        if (speakingTextRef.current === text) stopSpeaking();
+      }
+      return;
+    }
+
+    // ── English / Hindi: browser TTS
+    if (!window.speechSynthesis) {
+      stopSpeaking();
+      return;
+    }
+
+    const utt = new SpeechSynthesisUtterance(text);
+    utt.lang  = language === 'hi' ? 'hi-IN' : 'en-US';
+    utt.rate  = 0.92;
+    utt.pitch = 1.05;
+
+    utt.onend   = () => { if (speakingTextRef.current === text) stopSpeaking(); };
+    utt.onerror = () => { if (speakingTextRef.current === text) stopSpeaking(); };
+
+    window.speechSynthesis.speak(utt);
   }
 
   // ── Quick suggestions
