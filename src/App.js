@@ -14,6 +14,7 @@ import CounselorDashboard from './pages/counselor/CounselorDashboard';
 import AdminDashboard from './pages/admin/AdminDashboard';
 import CounselorLogin from './pages/counselor/CounselorLogin';
 import MoodTracker from './pages/student/MoodTracker';
+import Marketplace from './pages/marketplace/Marketplace';
 
 function App() {
   return (
@@ -31,8 +32,9 @@ function App() {
         <Route path="/student/counselor"       element={<Counselor />}          />
         <Route path="/counselor/dashboard"     element={<CounselorDashboard />} />
         <Route path="/admin/dashboard"         element={<AdminDashboard />}     />
-        <Route path="/counselor/login" element={<CounselorLogin />} />
-        <Route path="/student/mood" element={<MoodTracker />} />
+        <Route path="/counselor/login"         element={<CounselorLogin />} />
+        <Route path="/student/mood"            element={<MoodTracker />} />
+        <Route path="/marketplace"             element={<Marketplace />} />
       </Routes>
     </BrowserRouter>
   );

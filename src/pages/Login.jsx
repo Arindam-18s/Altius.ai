@@ -2,20 +2,24 @@ import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 
 import { API_URL } from '../config';
+import MarketplaceAuth from './marketplace/MarketplaceAuth';
+import SideToggle from '../components/SideToggle';
 const API = `${API_URL}/api`;
 
 export default function Login() {
   const navigate = useNavigate();
-  const [screen,     setScreen]     = useState('roles');
-  const [mode,       setMode]       = useState('login');
-  const [altiusId,     setAltiusId]     = useState('');
-  const [password,   setPassword]   = useState('');
-  const [email,      setEmail]      = useState('');
-  const [cPassword,  setCPassword]  = useState('');
-  const [loading,    setLoading]    = useState(false);
-  const [error,      setError]      = useState('');
-  const [registered, setRegistered] = useState(null);
+  const [screen,     setScreen]       = useState('roles');
+  const [mode,       setMode]         = useState('login');
+  const [altiusId,     setAltiusId]   = useState('');
+  const [password,   setPassword]     = useState('');
+  const [email,      setEmail]        = useState('');
+  const [cPassword,  setCPassword]    = useState('');
+  const [loading,    setLoading]      = useState(false);
+  const [error,      setError]        = useState('');
+  const [registered, setRegistered]   = useState(null);
   const [hoveredCard, setHoveredCard] = useState(null);
+  const [flipped, setFlipped]         = useState(false); // false = mental wellness, true = marketplace
+
 
   function reset() {
     setError(''); setAltiusId(''); setPassword('');
@@ -72,6 +76,9 @@ export default function Login() {
       <div style={s.circle2} />
       <div style={s.circle3} />
 
+      <div style={s.flipScene}>
+      <div style={{ ...s.flipInner, transform: flipped ? 'rotateY(180deg)' : 'rotateY(0deg)' }}>
+      <div style={{ ...s.flipFace, pointerEvents: flipped ? 'none' : 'auto' }}>
       <div style={s.container}>
 
         {/* ── LOGO */}
@@ -90,7 +97,7 @@ export default function Login() {
         {screen === 'roles' && (
           <div style={s.rolesWrap}>
             <div style={s.heroSection}>
-              <div style={s.heroBadge}></div>
+              <SideToggle marketplace={flipped} onChange={setFlipped} />
               <h1 style={s.heroTitle}>Welcome to Altius.ai</h1>
               <p style={s.heroDesc}>
                 Your safe, anonymous space for mental wellness support.
@@ -332,6 +339,16 @@ export default function Login() {
         </div>
 
       </div>
+      </div>
+
+      <div style={{ ...s.flipFace, ...s.flipBack, pointerEvents: flipped ? 'auto' : 'none' }}>
+        <div style={s.container}>
+          <MarketplaceAuth flipped={flipped} onFlip={setFlipped} />
+        </div>
+      </div>
+
+      </div>
+      </div>
 
       <style>{`
         @keyframes float1 { 0%,100%{transform:translateY(0) rotate(0deg)} 50%{transform:translateY(-20px) rotate(5deg)} }
@@ -355,6 +372,10 @@ const s = {
   circle2: { position:'fixed', width:80, height:80, borderRadius:'50%', border:'1.5px solid rgba(167,139,250,0.15)', bottom:'25%', left:'6%', zIndex:0, pointerEvents:'none' },
   circle3: { position:'fixed', width:200, height:200, borderRadius:'50%', border:'1px solid rgba(74,186,142,0.08)', top:'55%', right:'15%', zIndex:0, pointerEvents:'none' },
   container: { position:'relative', zIndex:1, width:'100%', maxWidth:540, display:'flex', flexDirection:'column', alignItems:'center', animation:'fadeIn 0.6s ease' },
+  flipScene: { perspective: '1600px', width: '100%', position: 'relative', zIndex: 1, display: 'flex', justifyContent: 'center' },
+  flipInner: { display: 'grid', width: '100%', transformStyle: 'preserve-3d', transition: 'transform 0.8s cubic-bezier(0.4,0.2,0.2,1)' },
+  flipFace:  { gridArea: '1 / 1', backfaceVisibility: 'hidden', WebkitBackfaceVisibility: 'hidden', display: 'flex', justifyContent: 'center', width: '100%' },
+  flipBack:  { transform: 'rotateY(180deg)' },
 
   // Logo
   logoWrap:    { display:'flex', alignItems:'center', gap:14, marginBottom:32 },

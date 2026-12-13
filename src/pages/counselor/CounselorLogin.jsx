@@ -161,8 +161,8 @@ export default function CounselorLogin() {
               <div style={s.demoBox}>
                 <div style={s.demoTitle}>🔑 Demo Credentials</div>
                 {[
-                  { name: 'Dr. Mousumi Mondal', email: 'mousumi@altius.edu' },
-                  { name: 'Mr. Sanket Adhikary',  email: 'sanket@altius.edu' },
+                  { name: 'Dr. Mousumi Mondal', email: 'mousumi@altius.com' },
+                  { name: 'Dr. Joy P. Mallick',  email: 'joypmallick@altius.com' },
                 ].map(c => (
                   <button
                     key={c.email}
